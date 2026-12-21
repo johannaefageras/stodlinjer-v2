@@ -1,0 +1,58 @@
+---
+export const prerender = true;
+import BaseLayout from "../layouts/BaseLayout.astro";
+import SiteHeader from "../components/SiteHeader.astro";
+import SiteFooter from "../components/SiteFooter.astro";
+---
+
+<BaseLayout
+  title="Cookiepolicy | Stödlinjer"
+  description="Information om cookies för statistik på Stödlinjer.se."
+>
+  <SiteHeader />
+
+  <main id="main" class="page container">
+    <h1>Cookiepolicy</h1>
+    <p>
+      Du kan använda hela sajten utan statistik. Vi sparar ditt ja eller nej i webbläsarens
+      lokala lagring (cookie-consent). Ett ja kräver också kakan __Host-statistics-v2
+      som gäller i 30 dagar. Vi frågar på nytt när den går ut eller om villkoren ändras.
+      Ett nej gäller tills du ändrar valet eller rensar webbplatsens data.
+      Om lokal lagring är blockerad startar vi inte statistiken.
+    </p>
+    <p>
+      Först när du har tackat ja laddar vi Google Analytics 4 i en separat ram på
+      stodlinjer-v2-e9ei.onrender.com. Google kan då sätta
+      statistikkakorna _ga och _ga_333BFW1N0N för att skilja besök åt. Vi har valt
+      30 dagars lagring, som kan förnyas vid besök. Vi använder inte statistiken för reklam.
+    </p>
+    <p>
+      Välj ”Återkalla statistik” längst ned på sidan för att stoppa mätningen och ta bort
+      statistikkakorna i den här webbläsaren. Det påverkar inte uppgifter som redan har
+      skickats. Du kan senare välja ”Ändra statistikval”.
+      <a href="/integritetspolicy/">Läs om uppgifterna som skickas till Google</a>.
+    </p>
+  </main>
+
+  <SiteFooter />
+</BaseLayout>
+
+<style>
+  .page {
+    max-width: var(--content-max);
+    padding-block: var(--space-12) var(--space-16);
+  }
+  h1 {
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    font-weight: 400;
+    line-height: 1.06;
+    letter-spacing: -0.01em;
+  }
+  p {
+    max-width: var(--measure);
+    margin-top: var(--space-5);
+    color: var(--muted);
+    font-size: 1.0625rem;
+    line-height: 1.6;
+  }
+</style>

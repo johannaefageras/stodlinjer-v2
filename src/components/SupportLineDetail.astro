@@ -3,8 +3,10 @@ import type { CollectionEntry } from "astro:content";
 import CategoryIcon from "./CategoryIcon.astro";
 import Icon from "./Icon.astro";
 import categoriesData from "../content/categories.json";
-import { detailHours, closedDays, liveStatus, type Hours } from "../lib/hours";
+import { detailHours, closedDays, LIVE_CHANNELS, type Hours } from "../lib/hours";
+import { absoluteUrl } from "../lib/structuredData";
 import { lineNeedsCrisisBanner, DEFAULT_EMERGENCY_TEXT } from "../lib/crisis";
+import { facetLabel } from "../lib/labels";
 
 interface Props {
   line: CollectionEntry<"supportLines">;
@@ -62,7 +64,17 @@ function contactView(m: Method) {
     note: m.note,
     hours: detailHours(entries),
     closed: closedDays(entries),
-    live: liveStatus(entries),
+    // The status is worked out in the browser (see liveStatus.client.ts): the
+    // page is prerendered, so anything computed here would be frozen at build
+    // time. Only channels where someone answers live get one.
+    liveHours:
+      entries.length > 0 && (LIVE_CHANNELS as readonly string[]).includes(m.channel)
+        ? JSON.stringify(
+            entries.map(({ days, open, close, validFrom, validTo, holidays }) => ({
+              days, open, close, validFrom, validTo, holidays,
+            })),
+          )
+        : null,
   };
 }
 
@@ -71,16 +83,29 @@ const contacts = d.contactMethods.map(contactView);
 const showCrisis = lineNeedsCrisisBanner(d.urgency);
 const crisisText = d.urgency.emergencyText ?? DEFAULT_EMERGENCY_TEXT;
 
-// helpsWith / targetGroups are ascii-folded slugs (e.g. "akut-psykisk-kris").
-// Prettify for display; a curated label map can replace this later.
-const pretty = (s: string) =>
-  s.replace(/-/g, " ").replace(/^./, (c) => c.toUpperCase());
-const REGION_LABEL: Record<string, string> = { sweden: "Hela Sverige" };
+// Languages/region are already written out in Swedish — they only need a
+// capital. Facet slugs go through facetLabel() instead (see lib/labels.ts).
+const pretty = (s: string) => s.replace(/^./, (c) => c.toUpperCase());
+const REGION_LABEL: Record<string, string> = {
+  sweden: "Hela Sverige",
+  goteborg: "Göteborgs kommun",
+};
 
 const verified = new Intl.DateTimeFormat("sv-SE", { dateStyle: "long" }).format(
   new Date(d.metadata.lastVerified),
 );
 const showOrg = d.organization && d.organization !== d.name;
+
+// Anyone can report a wrong detail without an account: a prefilled mail to the
+// site's published contact address. It carries only the page and the line's
+// name — nothing about the person writing.
+const REPORT_ADDRESS = "support@mittpsyke.se";
+const reportHref =
+  `mailto:${REPORT_ADDRESS}` +
+  `?subject=${encodeURIComponent(`Fel uppgift: ${d.name}`)}` +
+  `&body=${encodeURIComponent(
+    `Sida: ${absoluteUrl(`/stodlinjer/${d.slug}/`)}\n\nVad är fel och vad stämmer i stället?\n`,
+  )}`;
 ---
 
 <article
@@ -126,9 +151,7 @@ const showOrg = d.organization && d.organization !== d.name;
             <div class="contact__body">
               <div class="contact__top">
                 <span class="contact__label">{c.label}</span>
-                {c.live && (
-                  <span class={`status status--${c.live.tone}`}>{c.live.label}</span>
-                )}
+                {c.liveHours && <span class="status" data-live-hours={c.liveHours} hidden />}
               </div>
 
               {c.href ? (
@@ -190,7 +213,7 @@ const showOrg = d.organization && d.organization !== d.name;
         {d.helpsWith.length > 0 && (
           <ul class="chips">
             {d.helpsWith.map((t) => (
-              <li class="chip">{pretty(t)}</li>
+              <li class="chip">{facetLabel(t)}</li>
             ))}
           </ul>
         )}
@@ -199,7 +222,7 @@ const showOrg = d.organization && d.organization !== d.name;
             <h4 class="section__sub">För</h4>
             <ul class="chips">
               {d.targetGroups.map((t) => (
-                <li class="chip">{pretty(t)}</li>
+                <li class="chip">{facetLabel(t)}</li>
               ))}
             </ul>
           </>
@@ -236,7 +259,11 @@ const showOrg = d.organization && d.organization !== d.name;
       Besök webbplats
       <Icon name="share-arrow-exiting-rounded-square" size={14} />
     </a>
-    <p class="verified">Senast verifierad {verified}</p>
+    <p class="verified">
+      Senast kontrollerad <time datetime={d.metadata.lastVerified}>{verified}</time>
+      <span aria-hidden="true">·</span>
+      <a class="report" href={reportHref}>Rapportera fel uppgift</a>
+    </p>
   </footer>
 </article>
 
@@ -393,6 +420,10 @@ const showOrg = d.organization && d.organization !== d.name;
     font-size: 1.3125rem;
     line-height: 1.2;
     color: var(--foreground);
+    /* A long address is one unbreakable token. Without this it pushes the
+       whole page wider than a phone screen instead of wrapping. */
+    max-width: 100%;
+    overflow-wrap: anywhere;
   }
   a.contact__action:hover {
     text-decoration: underline;
@@ -429,6 +460,17 @@ const showOrg = d.organization && d.organization !== d.name;
   }
   .status--soon::before {
     background: var(--status-soon);
+  }
+  /* Holiday and similar: neither "open" nor "closed" is a safe thing to claim. */
+  .status--unsure::before {
+    background: transparent;
+    border: 1.5px solid var(--status-soon);
+  }
+  .status[hidden] {
+    display: none;
+  }
+  .status--unsure {
+    white-space: normal;
   }
 
   /* ── Opening hours ──────────────────────────────────────── */
@@ -529,6 +571,14 @@ const showOrg = d.organization && d.organization !== d.name;
     font-size: 0.84375rem;
     color: var(--subtle);
   }
+  .report {
+    color: var(--muted);
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+  }
+  .report:hover {
+    color: var(--foreground);
+  }
 
   @media (max-width: 560px) {
     .contact {
@@ -537,3 +587,8 @@ const showOrg = d.organization && d.organization !== d.name;
     }
   }
 </style>
+
+<script>
+  import { startLiveStatus } from "../lib/liveStatus.client.ts";
+  startLiveStatus();
+</script>

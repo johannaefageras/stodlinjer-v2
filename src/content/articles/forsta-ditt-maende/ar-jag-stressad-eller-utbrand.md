@@ -3,7 +3,6 @@ title: Är jag bara stressad eller är det utbrändhet?
 description: Gränsen mellan hög press och att gå in i väggen är glidande. Här får du hjälp att känna igen tecknen innan kroppen tvingar dig att stanna.
 date: 2026-06-14
 updated: 2026-06-14
-author: Johanna Fagerås
 collection: forsta-ditt-maende
 tags: ["stress", "utmattning", "återhämtning", "sömn", "ångest", "söka-hjälp"]
 readingTime: 6 min
@@ -80,6 +79,10 @@ Kontakta en vårdcentral om du känner igen dig i något av det här:
 - du känner att du är på väg att "gå in i väggen", eller redan gjort det
 
 Ring 1177 om du vill ha vägledning om var du kan söka vård. Vid stressrelaterade besvär kan du få hjälp att förstå och hantera situationen, bland annat genom KBT, som finns både hos behandlare och via 1177. Om belastningen någon gång blir så tung att du inte längre vill leva, sök hjälp direkt och ring 112 vid akut fara.
+
+## Vill du förstå stressen bättre?
+
+På MittPsyke finns guider om belastning, återhämtning och hur stress kan märkas i vardagen. <a href="https://www.mittpsyke.se/guider/stress" target="_blank" rel="noopener noreferrer">Förstå stress och återhämtning i vardagen</a>.
 
 ## Vanliga frågor
 

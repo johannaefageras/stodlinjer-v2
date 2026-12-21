@@ -38,6 +38,26 @@
           "open": "12:00",
           "close": "15:00",
           "timezone": "Europe/Stockholm"
+        },
+        {
+          "days": [
+            "mon",
+            "tue",
+            "wed",
+            "thu",
+            "fri"
+          ],
+          "open": "17:00",
+          "close": "19:00",
+          "timezone": "Europe/Stockholm"
+        },
+        {
+          "days": [
+            "sat"
+          ],
+          "open": "12:00",
+          "close": "14:00",
+          "timezone": "Europe/Stockholm"
         }
       ]
     },
@@ -50,8 +70,10 @@
         {
           "days": [
             "mon",
+            "tue",
             "wed",
-            "thu"
+            "thu",
+            "fri"
           ],
           "open": "15:00",
           "close": "16:00",
@@ -62,7 +84,7 @@
     {
       "id": "callback-voicemail",
       "channel": "phone",
-      "label": "Telefonsvarare för återuppringning",
+      "label": "Telefonsvarare",
       "value": "020-66 77 88",
       "openingHours": [
         {
@@ -80,7 +102,8 @@
           "timezone": "Europe/Stockholm",
           "note": "Meddelande kan lämnas dygnet runt; återuppringning inom 1-2 arbetsdagar"
         }
-      ]
+      ],
+      "note": "Telefonsvararen är öppen dygnet runt. PrevenTell ringer upp senast nästkommande vardag, från dolt nummer."
     }
   ],
   "accessibility": {
@@ -98,18 +121,19 @@
   },
   "source": {
     "primaryUrl": "https://www.karolinska.se/preventell/",
-    "checkedAt": "2026-06-04",
-    "sourceUpdatedAt": "2026-05-11",
-    "confidence": "high"
+    "checkedAt": "2026-11-28",
+    "sourceUpdatedAt": "2026-09-01",
+    "confidence": "high",
+    "secondaryUrl": "https://preventell.se/"
   },
   "display": {
     "featured": true,
     "priority": 72,
     "primaryLabel": "Ring 020-66 77 88",
-    "availabilityLabel": "Telefon: vardagar 12-15. Chatt: mån, ons och tors 15-16"
+    "availabilityLabel": "Telefon: vardagar 12-15 och 17-19, lördagar 12-14. Anonym chatt: vardagar 15-16"
   },
   "metadata": {
-    "lastVerified": "2026-06-04",
-    "nextReview": "2026-12-04"
+    "lastVerified": "2026-11-28",
+    "nextReview": "2027-05-28"
   }
 }

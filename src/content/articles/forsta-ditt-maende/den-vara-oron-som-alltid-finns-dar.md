@@ -3,7 +3,6 @@ title: Den vaga oron som alltid finns där
 description: En gnagande känsla av att något är fel, utan att du kan peka på vad. Här utforskar vi den molande oron och små sätt att möta den i vardagen.
 date: 2026-06-14
 updated: 2026-06-14
-author: Johanna Fagerås
 collection: forsta-ditt-maende
 tags: ["oro", "ångest", "gad", "stress", "sömn", "självhjälp"]
 readingTime: 6 min
@@ -78,6 +77,10 @@ Om oron någon gång blir så stark att du får tankar på att inte vilja leva s
 ## Var du kan få hjälp
 
 En ihållande oro behöver du inte hantera ensam, och det finns hjälp som fungerar. Kognitiv beteendeterapi, KBT, har ofta god effekt vid oro och ångest, och den finns både hos behandlare och via 1177. Ibland kan även läkemedel vara en del av behandlingen. Vänd dig till en vårdcentral för att komma vidare, eller ring 1177 om du vill ha vägledning om var du kan söka vård. Du behöver inte ha en diagnos för att höra av dig.
+
+## Vill du förstå oron lite mer?
+
+På MittPsyke kan du läsa vidare om återkommande oro, grubblande och små sätt att skapa mer lugn i vardagen. <a href="https://www.mittpsyke.se/hjalp-mot-oro-online" target="_blank" rel="noopener noreferrer">Läs mer om oro och grubblande</a>.
 
 ## Vanliga frågor
 

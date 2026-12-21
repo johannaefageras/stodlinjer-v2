@@ -5,18 +5,26 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/verify-ga4-build.mjs",
     "preview": "astro preview",
-    "check": "astro check"
+    "check": "astro check",
+    "test": "node --experimental-strip-types src/lib/crisisDetect.test.ts && node --experimental-strip-types src/lib/verifiedCatalog.test.ts && node --experimental-strip-types src/lib/hours.test.ts && node --experimental-strip-types src/lib/lineFacets.test.ts",
+    "perf:audit": "node scripts/performance-audit.mjs",
+    "verify:analytics": "node scripts/verify-ga4-build.mjs",
+    "test:analytics": "node scripts/test-ga4-browser.mjs"
+  },
+  "engines": {
+    "node": ">=22.6.0"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.105.0",
     "@astrojs/node": "^9.5.5",
-    "astro": "^5.2.0"
+    "astro": "^5.2.0",
+    "openai": "^7.4.0"
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.4",
     "@types/node": "^26.0.0",
+    "playwright": "1.66.0",
     "typescript": "^5.7.0"
   }
 }

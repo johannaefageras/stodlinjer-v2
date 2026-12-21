@@ -1,5 +1,5 @@
 import type { APIRoute } from "astro";
-import Anthropic from "@anthropic-ai/sdk";
+import OpenAI from "openai";
 import { buildSystemPrompt, type UiMode } from "../../lib/stodkompassen";
 import { detectCrisis, crisisDirective } from "../../lib/crisisDetect";
 
@@ -50,6 +50,38 @@ const REFUSAL_TEXT =
 const ERROR_TEXT =
   "Något gick fel på vägen och jag kunde inte svara just nu. Vid akut fara för liv, ring 112. Du kan alltid ringa Självmordslinjen på 90 101 (dygnet runt) eller bläddra bland stödlinjerna här på sidan.";
 
+// Env i Astro kommer från två håll, och bara ett av dem fungerar per miljö:
+// `astro dev` laddar .env till import.meta.env (INTE till process.env), medan
+// Render sätter riktiga miljövariabler som bara syns i process.env. Läs därför
+// alltid båda — annars fungerar chatten i produktion men aldrig lokalt.
+const env = (name: string): string | undefined =>
+  (import.meta.env[name] as string | undefined) ?? process.env[name];
+
+// Global daglig budget (in-memory; one Render instance) — ett tak oberoende
+// av hur många olika IP:er som frågar, så att ett spammat/utnyttjat läge inte
+// kan dränera hela AI-kreditsaldot på en dag (det hände 2026-08-12). Justera
+// vid behov med STODKOMPASSEN_DAILY_BUDGET i Render, ingen kodändring krävs.
+const DAILY_MESSAGE_BUDGET = Number(env("STODKOMPASSEN_DAILY_BUDGET")) || 300;
+let budgetDay = "";
+let budgetCount = 0;
+
+function dailyBudgetOk(): boolean {
+  const today = new Date().toISOString().slice(0, 10); // UTC-dygn
+  if (today !== budgetDay) {
+    budgetDay = today;
+    budgetCount = 0;
+  }
+  if (budgetCount >= DAILY_MESSAGE_BUDGET) return false;
+  budgetCount += 1;
+  return true;
+}
+
+// 2026-08-12: bytte leverantör från Anthropic till OpenAI (samma leverantör
+// och nyckel-/modellvariabler som MittPsykes huvudchatt använder) sedan
+// Anthropic-kontots kreditsaldo tog slut. Se OPENAI_API_KEY/OPENAI_CHAT_MODEL
+// i .env.example.
+const apiKey = env("OPENAI_API_KEY");
+
 type Msg = { role: "user" | "assistant"; content: string };
 
 function parseMessages(value: unknown): Msg[] | null {
@@ -75,7 +107,10 @@ const json = (status: number, body: Record<string, unknown>) =>
   });
 
 export const POST: APIRoute = async ({ request, clientAddress }) => {
-  if (!process.env.ANTHROPIC_API_KEY) {
+  if (!apiKey) {
+    console.error(
+      "[chat] OPENAI_API_KEY saknas — satt varken i .env (dev) eller i miljön (Render).",
+    );
     return json(503, { error: "chat_unavailable" });
   }
   if (!sameOrigin(request)) {
@@ -88,6 +123,12 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
     "unknown";
   if (!rateLimit(ip)) {
     return json(429, { error: "rate_limited" });
+  }
+  if (!dailyBudgetOk()) {
+    console.error(
+      `[chat] Daglig budget nådd (${DAILY_MESSAGE_BUDGET} meddelanden) — avvisar tills UTC-dygnet vänder.`,
+    );
+    return json(503, { error: "daily_budget_reached" });
   }
 
   const raw = await request.text();
@@ -113,21 +154,16 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
   const directive = crisisDirective(crisis);
 
   const system = await buildSystemPrompt(uiMode);
-  const model = process.env.STODKOMPASSEN_MODEL || "claude-opus-4-8";
-  const client = new Anthropic();
+  // Samma variabelnamn som MittPsykes huvudchatt (src/lib/server/ai/text-generation.ts),
+  // så samma Render-konvention gäller på båda tjänsterna.
+  const model = env("OPENAI_CHAT_MODEL") || "gpt-5.4";
+  // apiKey skickas in explicit så att den funkar lika i `astro dev` (import.meta.env)
+  // och i Render (process.env) — se env()-hjälparen ovan.
+  const client = new OpenAI({ apiKey });
 
-  // System blocks: the (optional) crisis directive first as a small, NON-cached
-  // block, then the stable catalog prompt as the cached block. Keeping the
-  // directive separate preserves the ~0.1x cache read on the big block.
-  const systemBlocks: Anthropic.Messages.TextBlockParam[] = [];
-  if (directive) {
-    systemBlocks.push({ type: "text", text: directive });
-  }
-  systemBlocks.push({
-    type: "text",
-    text: system,
-    cache_control: { type: "ephemeral" },
-  });
+  // Crisis-direktivet (om något) läggs allra först i systempromten, före den
+  // stabila katalogtexten — samma prioritetsordning som tidigare.
+  const systemContent = directive ? `${directive}\n\n${system}` : system;
 
   const encoder = new TextEncoder();
   const body = new ReadableStream<Uint8Array>({
@@ -137,27 +173,37 @@ export const POST: APIRoute = async ({ request, clientAddress }) => {
           encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`),
         );
       try {
-        const stream = client.messages.stream({
+        const stream = await client.chat.completions.create({
           model,
-          max_tokens: MAX_OUTPUT_TOKENS,
-          // Crisis directive (if any) + stable, cached catalog block.
-          system: systemBlocks,
-          messages,
+          // gpt-5.x (och andra resonerande modeller) stödjer inte längre
+          // `max_tokens` — samma fält som MittPsykes "support-chat"-syfte
+          // använder för sin chattmodell.
+          max_completion_tokens: MAX_OUTPUT_TOKENS,
+          stream: true,
+          messages: [
+            { role: "system", content: systemContent },
+            ...messages,
+          ],
         });
 
-        let stopReason: string | null = null;
-        for await (const ev of stream) {
-          if (ev.type === "content_block_delta" && ev.delta.type === "text_delta") {
-            send("delta", { text: ev.delta.text });
-          } else if (ev.type === "message_delta") {
-            stopReason = ev.delta.stop_reason ?? stopReason;
-          }
+        let finishReason: string | null = null;
+        for await (const chunk of stream) {
+          const delta = chunk.choices[0]?.delta?.content;
+          if (delta) send("delta", { text: delta });
+          finishReason = chunk.choices[0]?.finish_reason ?? finishReason;
         }
 
-        if (stopReason === "refusal") send("notice", { text: REFUSAL_TEXT });
+        if (finishReason === "content_filter") send("notice", { text: REFUSAL_TEXT });
         send("done", {});
-      } catch {
-        // No message content is logged (privacy-first).
+      } catch (err) {
+        // Aldrig meddelandeinnehåll (privacy-first) — men feltyp, status och
+        // OpenAIs egen felbeskrivning av *vår request* (t.ex. "insufficient
+        // quota") är ofarliga att logga och gör 401/404/429 mycket lättare
+        // att skilja åt än en tom loggrad.
+        const status = (err as { status?: number })?.status;
+        const name = (err as { name?: string })?.name ?? "UnknownError";
+        const detail = (err as { message?: string })?.message ?? "";
+        console.error(`[chat] OpenAI-anrop misslyckades: ${name}${status ? ` (HTTP ${status})` : ""} — modell: ${model} — detalj: ${detail}`);
         send("error", { text: ERROR_TEXT });
       } finally {
         controller.close();

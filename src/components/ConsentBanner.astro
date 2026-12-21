@@ -1,0 +1,84 @@
+<div
+  class="consent"
+  id="consent-banner"
+  role="region"
+  aria-labelledby="consent-title"
+  aria-describedby="consent-text"
+  hidden
+>
+  <p class="consent__title" id="consent-title">Frivillig statistik</p>
+  <p class="consent__text" id="consent-text">
+    Får vi räkna sidvisningar med Google Analytics? Google får då bland annat din
+    IP-adress. Du kan alltid tacka nej eller ändra dig längst ned på sidan.
+    <a href="/cookiepolicy/">Så fungerar statistiken</a>
+  </p>
+  <p id="consent-status" role="status"></p>
+  <div class="consent__actions">
+    <button class="consent__btn consent__btn--accept" type="button" data-consent="granted">
+      Tillåt statistik
+    </button>
+    <button class="consent__btn consent__btn--decline" type="button" data-consent="denied">
+      Nej tack
+    </button>
+  </div>
+</div>
+
+<style>
+  .consent {
+    position: static;
+    margin: 1.25rem auto 7rem;
+    width: min(30rem, calc(100% - var(--space-6) * 2));
+    padding: 1.25rem;
+    border: var(--hairline) solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    box-shadow: 0 8px 30px rgb(0 0 0 / 0.12);
+  }
+  .consent[hidden] {
+    display: none;
+  }
+  .consent__title {
+    margin: 0 0 var(--space-2);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    color: var(--foreground);
+  }
+  .consent__text {
+    margin: 0 0 var(--space-4);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
+  #consent-status:not(:empty) { margin-bottom: var(--space-3); }
+  .consent__text a { text-decoration: underline; }
+  .consent__actions {
+    display: flex;
+    gap: var(--space-2);
+    flex-wrap: wrap;
+  }
+  .consent__btn {
+    flex: 1 1 auto;
+    padding: var(--space-2) var(--space-4);
+    border-radius: var(--radius-pill);
+    border: var(--hairline) solid transparent;
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  .consent__btn--accept {
+    background: var(--accent);
+    color: var(--accent-fg);
+  }
+  .consent__btn--accept:hover {
+    background: var(--accent-hover);
+  }
+  .consent__btn--decline {
+    background: transparent;
+    color: var(--foreground);
+    border-color: var(--border-strong);
+  }
+  .consent__btn--decline:hover {
+    background: var(--accent-soft);
+  }
+</style>

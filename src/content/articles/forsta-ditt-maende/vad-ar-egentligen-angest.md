@@ -3,7 +3,6 @@ title: Vad är egentligen ångest? – kroppens larm som inte stängs av
 description: Hjärtat rusar och tankarna skenar, ändå finns ingen fara. Här är vad ångest är, varför kroppen reagerar och vad som kan dämpa den.
 date: 2026-06-14
 updated: 2026-06-14
-author: Johanna Fagerås
 collection: forsta-ditt-maende
 tags: ["ångest", "oro", "stressreaktion", "panik", "kbt", "självhjälp"]
 readingTime: 6 min
@@ -63,6 +62,10 @@ Att söka hjälp tidigt är inget stort steg, och det betyder inte att det är a
 När ångesten är som värst handlar det första steget om att påminna kroppen om att den är trygg. Lugn, långsam utandning är ett av de enklaste sätten att börja aktivera kroppens broms, det parasympatiska nervsystemet. Pröva att andas in en stund och andas ut lite längre, om och om igen. Det går inte att tänka bort ångest, men du kan möta den med vänlighet i stället för kamp, och låta vågen ebba ut i sin egen takt.
 
 På längre sikt finns hjälp som fungerar. Kognitiv beteendeterapi, KBT, är en av de behandlingsformer som har bäst stöd vid ångest, och den finns både hos behandlare och som internetbehandling via 1177. Om ångesten påverkar din vardag kan du vända dig till en vårdcentral, som kan hjälpa dig vidare. Vill du bara prata med någon eller få råd om var du kan söka hjälp kan du ringa 1177 för sjukvårdsrådgivning. Du behöver inte ha en diagnos eller veta exakt vad som är fel för att söka stöd. Det räcker att det känns tungt.
+
+## Vill du förstå mer om ångest?
+
+På MittPsyke finns guider om oro, kroppens reaktioner och små sätt att hantera ångest i vardagen. <a href="https://www.mittpsyke.se/guider/angest" target="_blank" rel="noopener noreferrer">Fördjupa dig om ångest i vardagen</a>.
 
 ## Vanliga frågor
 

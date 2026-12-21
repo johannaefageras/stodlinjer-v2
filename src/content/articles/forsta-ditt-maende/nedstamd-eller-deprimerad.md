@@ -3,7 +3,6 @@ title: Nedstämd eller deprimerad? – så känner du skillnaden
 description: Alla har tunga dagar, men när blir det något mer? Här reder vi ut gränsen mellan att må dåligt en period och en depression som behöver tas på allvar.
 date: 2026-06-14
 updated: 2026-06-14
-author: Johanna Fagerås
 collection: forsta-ditt-maende
 tags: ["nedstämdhet", "depression", "orkeslöshet", "sömn", "självhjälp", "söka-hjälp"]
 readingTime: 6 min
@@ -69,6 +68,10 @@ Om du har tankar på att inte vilja leva ska du söka hjälp direkt. Du kan ring
 Om du är nedstämd finns mycket du kan göra själv, och det är också en bra grund även när en depression behandlas. Sunda vanor kring sömn, mat och rörelse hjälper ofta måendet. Det finns gott om forskning som visar att fysisk aktivitet har effekt vid depression, eftersom rörelse frisätter ämnen i kroppen som ger lugn och bättre sömn. Försök hitta något du faktiskt tycker om och rör på dig så mycket du orkar, utan att ställa för höga krav. Att hålla fast vid små rutiner i vardagen, även de allra enklaste, kan ge tillbaka lite kraft.
 
 När det här inte räcker, eller när tyngden håller i sig, finns hjälp som fungerar. Vid lättare besvär börjar vården ofta med information och råd om vad du själv kan göra. Vid depression är kognitiv beteendeterapi, KBT, en av de mest välbelagda behandlingarna, och den finns både hos behandlare och via 1177. Ibland kan även läkemedel vara en del av behandlingen. Du behöver inte ha en färdig diagnos för att höra av dig. Kontakta en vårdcentral, eller ring 1177 om du vill ha vägledning om var du kan söka vård.
+
+## Vill du läsa vidare?
+
+På MittPsyke finns guider om nedstämdhet, låg ork och små steg i vardagen. <a href="https://www.mittpsyke.se/guider/depression" target="_blank" rel="noopener noreferrer">Läs mer om nedstämdhet och små steg</a>.
 
 ## Vanliga frågor
 

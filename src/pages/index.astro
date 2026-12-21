@@ -1,4 +1,5 @@
 ---
+export const prerender = true;
 import { getCollection } from "astro:content";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import SupportLineCard from "../components/SupportLineCard.astro";
@@ -8,7 +9,11 @@ import SiteFooter from "../components/SiteFooter.astro";
 import SiteHeader from "../components/SiteHeader.astro";
 import Icon from "../components/Icon.astro";
 import categoriesData from "../content/categories.json";
-import { detailHours, closedDays, type Hours } from "../lib/hours";
+import { detailHours, closedDays, LIVE_CHANNELS, type Hours } from "../lib/hours";
+import { lineFacets } from "../lib/lineFacets";
+import { facetLabel } from "../lib/labels";
+import StructuredData from "../components/StructuredData.astro";
+import { absoluteUrl, SITE_NAME, SITE_URL, siteOrganization } from "../lib/structuredData";
 
 const categories = categoriesData;
 const catById = Object.fromEntries(categories.map((c) => [c.id, c]));
@@ -25,6 +30,20 @@ const lines = (await getCollection("supportLines", (e) => e.data.status === "act
   });
 
 type Line = (typeof lines)[number];
+
+const structuredData = {
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "@id": `${SITE_URL}/#website`,
+      name: SITE_NAME,
+      url: absoluteUrl(),
+      publisher: { "@id": `${SITE_URL}/#organization` },
+    },
+    siteOrganization(),
+  ],
+};
 
 // The headline contact (phone first, else the first method that can be
 // acted on) drives the foot value, its icon, the link, and the hours
@@ -54,7 +73,22 @@ function cardPropsOf(line: Line) {
   const hoursDetail = detailHours(entries);
   const hoursClosed = closedDays(entries);
 
+  // Facets for the quick filters. "Öppet nu" looks at every live contact, not
+  // just the headline one: a line is open if any phone or chat is open.
+  const liveEntries = cm
+    .filter((c) => (LIVE_CHANNELS as readonly string[]).includes(c.channel))
+    .flatMap((c) => (c.openingHours ?? []) as Hours[])
+    .map(({ days, open, close, validFrom, validTo, holidays }) => ({
+      days, open, close, validFrom, validTo, holidays,
+    }));
+  const facets = lineFacets(line.data.targetGroups, line.data.category.id);
+
   return {
+    channels: [...new Set(cm.filter((c) => c.value || c.url).map((c) => c.channel))],
+    anonymous: line.data.accessibility.anonymous === true,
+    youth: facets.youth,
+    relative: facets.relative,
+    liveHours: liveEntries.length ? JSON.stringify(liveEntries) : null,
     primaryValue,
     primaryChannel: channel,
     primaryHref,
@@ -66,21 +100,27 @@ function cardPropsOf(line: Line) {
 ---
 
 <BaseLayout title="Stödlinjer Sverige | Hitta rätt hjälp direkt">
+  <StructuredData data={structuredData} />
   <SiteHeader />
 
   <main id="main">
     <section class="hero container--wide">
       <p class="hero__eyebrow mono">{lines.length} stödlinjer · {categories.length} kategorier</p>
+      <p class="hero__partner">
+        <span aria-hidden="true"></span>
+        Drivs av samma avsändare som <a href="https://www.mittpsyke.se/">MittPsyke</a>
+        <span aria-hidden="true"></span>
+      </p>
       <h1 class="hero__title">Behöver du hjälp nu?</h1>
       <p class="hero__lede">
-        Hitta rätt stödlinje — anonymt, kostnadsfritt och dygnet runt.
+        Hitta rätt stöd när du behöver det – via telefon, chatt eller webb.
       </p>
 
       <div class="hero-search" role="search">
         <span class="hero-search__icon" aria-hidden="true">
           <Icon name="round-magnifying-glass" size={22} />
         </span>
-        <label for="line-search" class="sr-only">Sök stödlinjer</label>
+        <label for="line-search" class="sr-only">Sök stödlinjer och artiklar</label>
         <input
           id="line-search"
           type="search"
@@ -124,9 +164,30 @@ function cardPropsOf(line: Line) {
           <Icon name="right-chevron" size={18} />
         </button>
       </div>
+
+      {/* Quick filters narrow the list from 52 to a handful in a click or two.
+          They combine with the category and the search field, and stay hidden
+          until the script runs (nothing here works without it). */}
+      <div class="quick" id="quick-filters" role="group" aria-label="Snabbval" hidden>
+        <span class="quick__label" aria-hidden="true">Snabbval</span>
+        <button class="chip-filter" type="button" data-quick="open" aria-pressed="false">Öppet nu</button>
+        <button class="chip-filter" type="button" data-quick="phone" aria-pressed="false">Telefon</button>
+        <button class="chip-filter" type="button" data-quick="chat" aria-pressed="false">Chatt</button>
+        <button class="chip-filter" type="button" data-quick="anon" aria-pressed="false">Anonymt</button>
+        <button class="chip-filter" type="button" data-quick="youth" aria-pressed="false">Barn och unga</button>
+        <button class="chip-filter" type="button" data-quick="relative" aria-pressed="false">Anhörig</button>
+        <button class="quick__clear" type="button" id="quick-clear" hidden>Rensa filter</button>
+      </div>
+      <p class="quick__count mono" id="quick-count" hidden></p>
     </section>
 
     <section id="stodlinjer" class="lines container--wide">
+      {/* Group headings appear only while a search is active. With an empty
+          query the page reads exactly as before: one unlabelled card grid. */}
+      <h2 id="lines-heading" class="results__heading" hidden>
+        Stödlinjer <span class="results__count mono" id="lines-count"></span>
+      </h2>
+
       <div class="grid">
         {
           lines.map((line) => {
@@ -146,7 +207,18 @@ function cardPropsOf(line: Line) {
                 hoursDetail={cp.hoursDetail}
                 hoursClosed={cp.hoursClosed}
                 website={cp.website}
-                keywords={[...cat.keywords, ...line.data.helpsWith]}
+                channels={cp.channels}
+                anonymous={cp.anonymous}
+                youth={cp.youth}
+                relative={cp.relative}
+                liveHours={cp.liveHours}
+                keywords={[
+                  ...cat.keywords,
+                  ...line.data.helpsWith,
+                  // Both spellings in the index: the ascii slug and the
+                  // Swedish label, so "angest" and "ångest" both match.
+                  ...line.data.helpsWith.map(facetLabel),
+                ]}
                 href={`/stodlinjer/${line.data.slug}/`}
               />
             );
@@ -157,7 +229,31 @@ function cardPropsOf(line: Line) {
       <p id="grid-empty" class="grid__empty" hidden>
         Inga stödlinjer matchar din sökning.
       </p>
+
+      <h2 id="articles-heading" class="results__heading" hidden>
+        Artiklar <span class="results__count mono" id="articles-count"></span>
+      </h2>
+      <div class="grid" id="article-results" hidden></div>
+
+      {/* Shown only when both groups are empty, so a miss reads as one calm
+          message rather than two separate failures. */}
+      <p id="search-empty" class="grid__empty" hidden>
+        Inga träffar på din sökning.
+      </p>
+
+      <p class="sr-only" id="results-status" role="status" aria-live="polite"></p>
     </section>
+
+    {/* Cloned per article hit. Authored here (not built as a string in JS) so
+        Astro's scoped styles apply to the cloned nodes. */}
+    <template id="article-result-tpl">
+      <article class="aresult">
+        <span class="aresult__rule" aria-hidden="true"></span>
+        <span class="aresult__kind mono" data-kind></span>
+        <a class="aresult__title" data-title href="#"></a>
+        <p class="aresult__desc" data-desc></p>
+      </article>
+    </template>
 
   </main>
 
@@ -194,6 +290,29 @@ function cardPropsOf(line: Line) {
     letter-spacing: 0.02em; /* System Mono is already wide — ease the tracking */
     color: var(--subtle);
     margin-bottom: var(--space-6);
+  }
+  .hero__partner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-3);
+    margin: calc(var(--space-6) * -1 + var(--space-3)) auto var(--space-6);
+    color: var(--muted);
+    font-size: 0.875rem;
+  }
+  .hero__partner span {
+    width: 28px;
+    height: 1px;
+    background: var(--border-strong);
+  }
+  .hero__partner a {
+    color: var(--foreground);
+    font-weight: 600;
+    text-decoration-color: var(--accent);
+    text-underline-offset: 0.2em;
+  }
+  .hero__partner a:hover {
+    color: var(--accent);
   }
   .hero__title {
     /* Kept at 400 so GT Alpina's contrast stays elegant rather than heavy.
@@ -405,6 +524,59 @@ function cardPropsOf(line: Line) {
     border-color: var(--accent);
   }
 
+  /* ── Quick filters ──────────────────────────────────────── */
+  .quick {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin-top: var(--space-3);
+  }
+  .quick[hidden],
+  .quick__count[hidden] {
+    display: none;
+  }
+  .quick__label {
+    font-size: 0.8125rem;
+    color: var(--muted);
+    margin-right: var(--space-1);
+  }
+  .chip-filter {
+    font-size: 0.875rem;
+    font-weight: 500;
+    color: var(--foreground);
+    background: transparent;
+    border: var(--hairline) solid var(--border-strong);
+    border-radius: var(--radius-pill);
+    padding: 7px 14px;
+    transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+  }
+  .chip-filter:hover {
+    background: var(--hover);
+  }
+  .chip-filter[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-fg);
+    border-color: var(--accent);
+  }
+  .quick__clear {
+    font-size: 0.875rem;
+    color: var(--muted);
+    background: none;
+    border: 0;
+    text-decoration: underline;
+    text-underline-offset: 0.18em;
+    padding: 7px 8px;
+  }
+  .quick__clear:hover {
+    color: var(--foreground);
+  }
+  .quick__count {
+    margin-top: var(--space-2);
+    font-size: 0.8125rem;
+    color: var(--muted);
+  }
+
   .grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
@@ -430,6 +602,78 @@ function cardPropsOf(line: Line) {
     text-align: center;
     padding-block: var(--space-16);
     font-size: 1rem;
+  }
+
+  /* ── Search result groups ───────────────────────────────── */
+  .results__heading {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin-block: var(--space-8) var(--space-4);
+  }
+  .results__heading:first-child {
+    margin-top: 0;
+  }
+  .results__count {
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 400;
+  }
+
+  /* Article hit. Mirrors the article card in /artiklar/ but is rendered from
+     the JSON index, so it lives here rather than in ArticleCard.astro. */
+  .aresult {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-2);
+    padding: var(--space-4);
+    border: var(--hairline) solid var(--border);
+    border-radius: var(--radius-card);
+    background: var(--surface);
+    transition:
+      transform 0.16s ease,
+      border-color 0.16s ease;
+  }
+  .aresult:hover {
+    transform: translateY(-2px);
+    border-color: color-mix(in oklch, var(--foreground) 22%, transparent);
+  }
+  .aresult__rule {
+    display: block;
+    width: 28px;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--accent-soft-fg, var(--accent));
+  }
+  .aresult__kind {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+  }
+  .aresult__title {
+    font-size: 1.0625rem;
+    font-weight: 600;
+    line-height: 1.3;
+    color: var(--foreground);
+    text-decoration: none;
+  }
+  /* Whole card clickable without nesting interactive elements. */
+  .aresult__title::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .aresult__title:hover {
+    text-decoration: underline;
+  }
+  .aresult__desc {
+    color: var(--muted);
+    font-size: 0.9375rem;
+    line-height: 1.5;
+    margin: 0;
   }
 
   /* ── Support-line modal ─────────────────────────────────── */
@@ -535,27 +779,216 @@ function cardPropsOf(line: Line) {
 
 <script>
   // Owns the category pills + the two synced search fields (the hero field and
-  // the floating ⌘K bar), filtering the card grid.
+  // the floating ⌘K bar). Support lines are server-rendered cards filtered in
+  // place; articles come from /search-index.json, fetched on first keystroke.
+  import { fieldTokens, foldSwedish, matchStrength, tokenize } from "../lib/searchText.ts";
+  import { isOpenAt } from "../lib/hours.ts";
+  import { parseHours, startLiveStatus } from "../lib/liveStatus.client.ts";
+
   const inputs = Array.from(document.querySelectorAll<HTMLInputElement>(".js-line-search"));
   const heroInput = document.getElementById("line-search") as HTMLInputElement | null;
   const cards = Array.from(document.querySelectorAll<HTMLElement>("[data-card]"));
   const pills = Array.from(document.querySelectorAll<HTMLElement>(".pill"));
   const empty = document.getElementById("grid-empty");
+  const linesHeading = document.getElementById("lines-heading");
+  const linesCount = document.getElementById("lines-count");
+  const articlesHeading = document.getElementById("articles-heading");
+  const articlesCount = document.getElementById("articles-count");
+  const articleResults = document.getElementById("article-results");
+  const searchEmpty = document.getElementById("search-empty");
+  const status = document.getElementById("results-status");
+  const tpl = document.getElementById("article-result-tpl") as HTMLTemplateElement | null;
+
+  interface ArticleDoc {
+    type: "article";
+    title: string;
+    description: string;
+    tags: string[];
+    collection: string;
+    collectionLabel: string;
+    url: string;
+  }
+  type IndexedDoc = ArticleDoc & {
+    titleTokens: string[];
+    tagTokens: string[];
+    descTokens: string[];
+  };
 
   let activeCat = "all";
   let query = "";
+  // Quick filters: every active one has to hold (AND), on top of category + text.
+  const quickOn = new Set<string>();
+  const quickRoot = document.getElementById("quick-filters");
+  const quickClear = document.getElementById("quick-clear");
+  const quickCount = document.getElementById("quick-count");
+  const quickButtons = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-quick]"));
+  const QUICK_TEST: Record<string, (c: HTMLElement, now: Date) => boolean> = {
+    open: (c, now) => c.dataset.liveHours !== undefined && isOpenAt(parseHours(c.dataset.liveHours), now),
+    phone: (c) => (c.dataset.channels ?? "").split(" ").includes("phone"),
+    chat: (c) => (c.dataset.channels ?? "").split(" ").includes("chat"),
+    anon: (c) => c.dataset.anon === "1",
+    youth: (c) => c.dataset.youth === "1",
+    relative: (c) => c.dataset.relative === "1",
+  };
+  // Guards against an earlier fetch resolving after a later keystroke.
+  let runToken = 0;
+
+  // ── Article index ────────────────────────────────────────────────
+  // Fetched once, lazily. Tokenised on arrival so each keystroke only scores.
+  let indexPromise: Promise<IndexedDoc[]> | null = null;
+  function loadIndex(): Promise<IndexedDoc[]> {
+    if (!indexPromise) {
+      indexPromise = fetch("/search-index.json")
+        .then((r) => (r.ok ? (r.json() as Promise<ArticleDoc[]>) : []))
+        .then((docs) =>
+          docs.map((d) => ({
+            ...d,
+            titleTokens: fieldTokens(d.title),
+            tagTokens: fieldTokens(...d.tags, d.collectionLabel),
+            descTokens: fieldTokens(d.description),
+          })),
+        )
+        // Search is an enhancement — a failed fetch must never break the page.
+        .catch(() => [] as IndexedDoc[]);
+    }
+    return indexPromise;
+  }
+
+  // Title beats tags beats description, and an exact token beats a fuzzy one
+  // (×2). Without that second axis "Trygg hemma?" ties with "Trygghetsplan"
+  // for the query "trygghetsplan". Every query token has to land somewhere, so
+  // a second word narrows the result instead of widening it.
+  // Spread so a field always outranks the one below it, even when the lower
+  // field matched exactly and the higher one only fuzzily: a fuzzy title (10)
+  // still beats an exact tag (6). "Title väger högst" holds unconditionally.
+  const W_TITLE = 10;
+  const W_TAG = 3;
+  const W_DESC = 1;
+
+  function scoreDoc(doc: IndexedDoc, tokens: string[]): number {
+    let score = 0;
+    for (const t of tokens) {
+      const inTitle = matchStrength(doc.titleTokens, t);
+      const inTags = matchStrength(doc.tagTokens, t);
+      const inDesc = matchStrength(doc.descTokens, t);
+      const best = Math.max(inTitle * W_TITLE, inTags * W_TAG, inDesc * W_DESC);
+      if (best === 0) return 0;
+      score += best;
+    }
+    return score;
+  }
+
+  function renderArticles(hits: IndexedDoc[]) {
+    if (!articleResults || !tpl) return;
+    const frag = document.createDocumentFragment();
+    for (const hit of hits) {
+      const node = tpl.content.firstElementChild!.cloneNode(true) as HTMLElement;
+      const kind = node.querySelector<HTMLElement>("[data-kind]");
+      const title = node.querySelector<HTMLAnchorElement>("[data-title]");
+      const desc = node.querySelector<HTMLElement>("[data-desc]");
+      if (kind) kind.textContent = `Artikel · ${hit.collectionLabel}`;
+      if (title) {
+        title.textContent = hit.title;
+        title.href = hit.url;
+      }
+      if (desc) desc.textContent = hit.description;
+      frag.append(node);
+    }
+    articleResults.replaceChildren(frag);
+  }
+
+  function paint(nLines: number, nArticles: number, searching: boolean) {
+    if (linesHeading) linesHeading.hidden = !searching || nLines === 0;
+    if (linesCount) linesCount.textContent = String(nLines);
+    if (articlesHeading) articlesHeading.hidden = !searching || nArticles === 0;
+    if (articlesCount) articlesCount.textContent = String(nArticles);
+    if (articleResults) articleResults.hidden = nArticles === 0;
+    // The lines-only message stays for the no-query pill case; while searching
+    // a miss reads as one combined message instead of two.
+    if (empty) empty.hidden = searching || nLines !== 0;
+    if (searchEmpty) searchEmpty.hidden = !(searching && nLines === 0 && nArticles === 0);
+    if (status) {
+      const l = nLines === 1 ? "1 stödlinje" : `${nLines} stödlinjer`;
+      const a = nArticles === 1 ? "1 artikel" : `${nArticles} artiklar`;
+      status.textContent = searching ? `${l} och ${a} matchar din sökning.` : "";
+    }
+  }
 
   function apply() {
-    let visible = 0;
+    let visibleLines = 0;
+    const now = new Date();
     for (const card of cards) {
       const matchCat = activeCat === "all" || card.dataset.cat === activeCat;
-      const matchText = query === "" || (card.dataset.search ?? "").includes(query);
-      const show = matchCat && matchText;
+      // Both sides folded (å/ä/ö → a/o) so the spelling typed never matters.
+      const matchText = query === "" || (card.dataset.search ?? "").includes(foldSwedish(query));
+      const matchQuick = [...quickOn].every((k) => QUICK_TEST[k]?.(card, now));
+      const show = matchCat && matchText && matchQuick;
       card.classList.toggle("is-hidden", !show);
-      if (show) visible++;
+      if (show) visibleLines++;
     }
-    if (empty) empty.hidden = visible !== 0;
+
+    const searching = query !== "";
+    // Article topics are a different taxonomy from the line categories, so the
+    // pills stay a line filter and articles stand down while one is active.
+    const wantArticles = searching && activeCat === "all" && quickOn.size === 0;
+    const tokens = wantArticles ? tokenize(query) : [];
+
+    if (tokens.length === 0) {
+      runToken++;
+      renderArticles([]);
+      paint(visibleLines, 0, searching);
+      return;
+    }
+
+    const token = ++runToken;
+    paint(visibleLines, 0, searching);
+    void loadIndex().then((docs) => {
+      if (token !== runToken) return;
+      const hits = docs
+        .map((d) => ({ doc: d, score: scoreDoc(d, tokens) }))
+        .filter((r) => r.score > 0)
+        .sort((a, b) => b.score - a.score || a.doc.title.localeCompare(b.doc.title, "sv"))
+        .map((r) => r.doc);
+      renderArticles(hits);
+      paint(visibleLines, hits.length, true);
+    });
   }
+
+  function paintQuick(visible: number) {
+    const active = quickOn.size > 0;
+    if (quickClear) quickClear.hidden = !active;
+    quickButtons.forEach((b) => b.setAttribute("aria-pressed", String(quickOn.has(b.dataset.quick ?? ""))));
+    if (quickCount) {
+      quickCount.hidden = !active;
+      quickCount.textContent = active ? `${visible} av ${cards.length} stödlinjer` : "";
+    }
+    if (active && status && query === "") {
+      status.textContent = visible === 1 ? "1 stödlinje matchar." : `${visible} stödlinjer matchar.`;
+    }
+  }
+  const applyAll = () => {
+    apply();
+    paintQuick(cards.filter((c) => !c.classList.contains("is-hidden")).length);
+  };
+
+  if (quickRoot) quickRoot.hidden = false;
+  for (const b of quickButtons) {
+    b.addEventListener("click", () => {
+      const k = b.dataset.quick ?? "";
+      if (quickOn.has(k)) quickOn.delete(k);
+      else quickOn.add(k);
+      applyAll();
+    });
+  }
+  quickClear?.addEventListener("click", () => {
+    quickOn.clear();
+    applyAll();
+  });
+  // "Öppet nu" goes stale as the clock moves: re-evaluate each minute.
+  startLiveStatus();
+  document.addEventListener("live-status", () => {
+    if (quickOn.has("open")) applyAll();
+  });
 
   // One query, mirrored across every search field so the hero field and the
   // floating bar always agree.
@@ -564,7 +997,7 @@ function cardPropsOf(line: Line) {
     for (const el of inputs) {
       if (el.value !== value) el.value = value;
     }
-    apply();
+    applyAll();
   }
 
   for (const el of inputs) {
@@ -581,7 +1014,7 @@ function cardPropsOf(line: Line) {
     pill.addEventListener("click", () => {
       activeCat = pill.dataset.filter ?? "all";
       pills.forEach((p) => p.setAttribute("aria-pressed", String(p === pill)));
-      apply();
+      applyAll();
     });
   }
 

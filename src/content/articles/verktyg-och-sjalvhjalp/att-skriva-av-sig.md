@@ -3,7 +3,6 @@ title: Att skriva av sig – varför det hjälper att få ut tankarna
 description: Att sätta ord på det som snurrar lättar ofta trycket. Här förklarar vi varför skrivandet fungerar, och hur du börjar även när du inte vet vad du ska skriva.
 date: 2026-06-14
 updated: 2026-06-14
-author: Johanna Fagerås
 collection: verktyg-och-sjalvhjalp
 tags: ["självhjälp", "skrivande", "stress", "ångest", "oro", "bearbetning"]
 readingTime: 6 min
@@ -67,6 +66,10 @@ Ställ dig en enkel fråga. "Vad är det egentligen som tynger just nu?" eller "
 Bestäm vad som händer sen. Vissa mår bra av att spara det de skrivit och läsa igen senare. Andra känner störst lättnad av att riva eller radera det direkt. Båda sätten är rätt. Det är skrivandet i sig som gör jobbet, inte texten.
 
 En sak är värd att hålla i minnet: skrivandet är till för att lätta och bearbeta, inte för att mala. Att närma sig något svårt kan väcka starka känslor, och då är det helt okej att ta en paus. Om du märker att du fastnar i samma tunga varv gång på gång och bara mår sämre, kan det vara ett tecken på att du behöver något mer än papper och penna, och då finns det stöd att vända sig till.
+
+## Vill du skriva för dig själv?
+
+På MittPsyke kan du börja skriva utan att först skapa konto. <a href="https://www.mittpsyke.se/anonym-dagbok-online" target="_blank" rel="noopener noreferrer">Öppna den anonyma dagboken</a>.
 
 ## Vanliga frågor
 

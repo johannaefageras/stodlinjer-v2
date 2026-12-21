@@ -6,6 +6,8 @@
    per-category tints on the card covers, and a warm (not pure-neutral)
    dark variant. The chrome stays quiet; colour lives in the covers.
    The emergency/crisis signal keeps its destructive red for safety.
+   One palette only — Periwinkle Dusk on :root, with a dark variant
+   under [data-theme="dark"]. Light/dark is the only theme axis.
    ────────────────────────────────────────────────────────────── */
 
 :root {
@@ -17,7 +19,7 @@
   --hover: oklch(0.95 0.011 286);
   --foreground: oklch(0.20 0.014 288);
   --muted: oklch(0.5 0.014 288);
-  --subtle: oklch(0.62 0.012 288);
+  --subtle: oklch(0.55 0.012 288);
   --border: oklch(0.9 0.012 287);
   --border-strong: oklch(0.83 0.014 287);
 
@@ -89,7 +91,7 @@
   --hover: oklch(0.245 0.016 285);
   --foreground: oklch(0.97 0.006 286);
   --muted: oklch(0.71 0.012 286);
-  --subtle: oklch(0.56 0.012 286);
+  --subtle: oklch(0.60 0.012 286);
   --border: oklch(0.27 0.014 285);
   --border-strong: oklch(0.37 0.016 285);
 

@@ -31,6 +31,21 @@ npm run check    # astro check — TypeScript + content-schema validation
 [`src/content.config.ts`](src/content.config.ts). Run it before committing — a
 malformed support line or article frontmatter will fail the build.
 
+## Performance audit
+
+Build the site, then run the baseline homepage audit:
+
+```bash
+npm run build
+npm run perf:audit
+```
+
+The audit reports generated homepage HTML and DOM approximations, headings,
+dialogs, JSON-LD scripts, and the largest built JavaScript/CSS assets. It is
+informational only; it does not enforce budgets or fail builds based on size.
+The current known issue is that hidden support-line detail panels dominate the
+homepage HTML, so this command records a baseline before any rendering changes.
+
 ## Routes
 
 | Route | Source | What it is |
@@ -112,4 +127,31 @@ endpoint, so it will switch `astro.config.mjs` from static to an on-demand
 (`hybrid`) output with an adapter — see the note in
 [`astro.config.mjs`](astro.config.mjs).
 
-This is a private project. © Johanna Fagerås.
+This is a private project maintained by Robert Claesson.
+
+## Drift / Deployment
+
+Stödlinjer v2 live:  
+https://www.stodlinjer.se/
+
+Render service:  
+stodlinjer-v2-node
+
+Repo:  
+YouTubeRobski87/stodlinjer-v2
+
+Branch:  
+main
+
+Runtime:  
+Node
+
+Build command:  
+npm install && npm run build
+
+Start command:  
+node ./dist/server/entry.mjs
+
+Environment variables i Render:  
+HOST=0.0.0.0  
+ANTHROPIC_API_KEY finns i Render
